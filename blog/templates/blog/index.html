@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simple Slot Machine</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #1e272e;
+            color: #ecf0f1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+        }
+
+        .machine-container {
+            background-color: #2c3e50;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 15px 25px rgba(0,0,0,0.6);
+            text-align: center;
+            width: 350px;
+        }
+
+        .header h1 {
+            margin: 0 0 10px 0;
+            font-size: 1.5rem;
+            color: #f1c40f;
+        }
+
+        .balance-display {
+            font-size: 1.2rem;
+            margin-bottom: 20px;
+            background: #000;
+            padding: 10px;
+            border-radius: 5px;
+            border: 2px solid #f1c40f;
+        }
+
+        .reels {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 25px;
+            background: #111;
+            padding: 15px;
+            border-radius: 10px;
+            border: 3px inset #7f8c8d;
+        }
+
+        .reel {
+            font-size: 3.5rem;
+            background: white;
+            color: black;
+            width: 80px;
+            height: 90px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 8px;
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.5);
+        }
+
+        .controls {
+            margin-bottom: 20px;
+        }
+
+        .bet-label {
+            display: block;
+            margin-bottom: 10px;
+            font-size: 0.9rem;
+            color: #bdc3c7;
+        }
+
+        .bet-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 5px;
+        }
+
+        .bet-btn {
+            background-color: #e74c3c;
+            color: white;
+            border: none;
+            padding: 8px 12px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background 0.2s, transform 0.1s;
+        }
+
+        .bet-btn:hover {
+            background-color: #c0392b;
+        }
+
+        .bet-btn:active {
+            transform: scale(0.95);
+        }
+
+        .bet-btn.active {
+            background-color: #f1c40f;
+            color: #2c3e50;
+        }
+
+        .spin-btn {
+            background-color: #2ecc71;
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.3rem;
+            font-weight: bold;
+            border-radius: 8px;
+            cursor: pointer;
+            width: 100%;
+            transition: background 0.2s;
+            text-transform: uppercase;
+        }
+
+        .spin-btn:hover {
+            background-color: #27ae60;
+        }
+
+        .spin-btn:disabled {
+            background-color: #95a5a6;
+            cursor: not-allowed;
+        }
+
+        .message {
+            margin-top: 20px;
+            height: 24px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            color: #3498db;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="machine-container">
+        <div class="header">
+            <h1>🎰 Lucky Slots 🎰</h1>
+        </div>
+        
+        <div class="balance-display">
+            Coins: <span id="balance">100</span>
+        </div>
+
+        <div class="reels">
+            <div class="reel" id="reel1">🍒</div>
+            <div class="reel" id="reel2">🍒</div>
+            <div class="reel" id="reel3">🍒</div>
+        </div>
+
+        <div class="controls">
+            <span class="bet-label">Select Bet Amount:</span>
+            <div class="bet-buttons">
+                <button class="bet-btn active" onclick="setBet(1, this)">1</button>
+                <button class="bet-btn" onclick="setBet(10, this)">10</button>
+                <button class="bet-btn" onclick="setBet(20, this)">20</button>
+                <button class="bet-btn" onclick="setBet(50, this)">50</button>
+                <button class="bet-btn" onclick="setBet(100, this)">100</button>
+            </div>
+        </div>
+
+        <button class="spin-btn" id="spinBtn" onclick="spin()">SPIN</button>
+
+        <div class="message" id="message">Place your bet and spin!</div>
+    </div>
+
+    <script>
+        const symbols = ['🍒', '🍋', '🔔', '🍉', '⭐', '💎'];
+        let balance = 100;
+        let currentBet = 1;
+        let isSpinning = false;
+
+        const balanceEl = document.getElementById('balance');
+        const messageEl = document.getElementById('message');
+        const spinBtn = document.getElementById('spinBtn');
+        const reels = [
+            document.getElementById('reel1'),
+            document.getElementById('reel2'),
+            document.getElementById('reel3')
+        ];
+
+        function setBet(amount, buttonElement) {
+            if (isSpinning) return;
+            currentBet = amount;
+            
+            // Update active button styling
+            document.querySelectorAll('.bet-btn').forEach(btn => btn.classList.remove('active'));
+            buttonElement.classList.add('active');
+        }
+
+        function spin() {
+            if (isSpinning) return;
+
+            if (balance < currentBet) {
+                messageEl.style.color = '#e74c3c';
+                messageEl.textContent = "Not enough coins!";
+                return;
+            }
+
+            // Deduct bet and update state
+            balance -= currentBet;
+            updateBalance();
+            isSpinning = true;
+            spinBtn.disabled = true;
+            messageEl.style.color = '#ecf0f1';
+            messageEl.textContent = "Spinning...";
+
+            // Simulate the reel spinning
+            let spins = 0;
+            const maxSpins = 15;
+            const spinInterval = setInterval(() => {
+                reels.forEach(reel => {
+                    const randomSymbol = symbols[Math.floor(Math.random() * symbols.length)];
+                    reel.textContent = randomSymbol;
+                });
+                
+                spins++;
+                if (spins >= maxSpins) {
+                    clearInterval(spinInterval);
+                    finalizeSpin();
+                }
+            }, 60); // Speed of the spin animation
+        }
+
+        function finalizeSpin() {
+            isSpinning = false;
+            spinBtn.disabled = false;
+
+            const r1 = reels[0].textContent;
+            const r2 = reels[1].textContent;
+            const r3 = reels[2].textContent;
+
+            // Win Logic
+            if (r1 === r2 && r2 === r3) {
+                // Jackpot: All 3 match (10x payout)
+                const winnings = currentBet * 10;
+                balance += winnings;
+                messageEl.style.color = '#f1c40f';
+                messageEl.textContent = `JACKPOT! You won ${winnings} coins! 🎉`;
+            } else if (r1 === r2 || r2 === r3 || r1 === r3) {
+                // Small Win: 2 match (2x payout)
+                const winnings = currentBet * 2;
+                balance += winnings;
+                messageEl.style.color = '#2ecc71';
+                messageEl.textContent = `Nice! You won ${winnings} coins!`;
+            } else {
+                // Loss
+                messageEl.style.color = '#95a5a6';
+                messageEl.textContent = "Better luck next time!";
+            }
+
+            updateBalance();
+            
+            // Game over check
+            if (balance <= 0) {
+                setTimeout(() => {
+                    alert("You're out of coins! Refresh the page to play again.");
+                }, 500);
+            }
+        }
+
+        function updateBalance() {
+            balanceEl.textContent = balance;
+        }
+    </script>
+</body>
+</html>
